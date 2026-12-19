@@ -232,7 +232,7 @@
             boutonAutre: 'Choisir un autre\u00a0fichier',
             boutonReessayer: 'Réessayer',
             boutonCompte: 'Changer de\u00a0compte',
-            note: 'Cette page ne charge que l’outil de sélection de Google. Le fichier choisi reste dans ton Drive (un fichier de cet ordinateur y est envoyé, dans le dossier DART NOVA), et rien n’est envoyé\u00a0ailleurs.',
+            note: 'Cette page ne charge que l’outil de sélection de Google. Le fichier choisi reste dans ton Drive (un fichier de cet ordinateur y est envoyé, dans le dossier DART NOVA, et effacé sept jours plus tard), et rien n’est envoyé\u00a0ailleurs.',
           }
         : {
             lang: 'en',
@@ -277,7 +277,7 @@
             boutonAutre: 'Choose another\u00a0file',
             boutonReessayer: 'Try\u00a0again',
             boutonCompte: 'Switch\u00a0account',
-            note: 'This page only loads Google’s file-picking tool. The chosen file stays in your Drive (a file from this computer is sent there, to the DART NOVA folder), and nothing is sent anywhere\u00a0else.',
+            note: 'This page only loads Google’s file-picking tool. The chosen file stays in your Drive (a file from this computer is sent there, to the DART NOVA folder, and removed seven days later), and nothing is sent anywhere\u00a0else.',
           };
 
       var $ = function (id) {
@@ -358,7 +358,12 @@
             return null;
           })
           .then(function (l) {
-            var meta = { name: choisi.name, mimeType: 'application/json' };
+            var meta = {
+              name: choisi.name,
+              mimeType: 'application/json',
+              /* Une copie de passage : DART NOVA l'efface sept jours plus tard (le ménage du Drive). */
+              properties: { dartnova: 'passage' },
+            };
             if (l && l.files && l.files[0]) meta.parents = [l.files[0].id];
             return televerser(choisi, meta, auth);
           })
