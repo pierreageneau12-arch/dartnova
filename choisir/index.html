@@ -28,11 +28,19 @@
         « Sélectionner » que rien n'indiquait — cocher ou double-cliquer ne faisait rien. Un double-clic
         choisit le fichier ;
       - LA PREUVE : après le choix, la page relit le fichier avec son jeton (elle prouve que
-        l'application y a accès) et dit son nom.
+        l'application y a accès) et dit son nom ;
+      - UN FICHIER DE CET ORDINATEUR (19/12 au soir, la vidéo de Pierre) : sous Brave, la fenêtre de
+        Google, logée dans la page, ne voit pas le joueur connecté — le navigateur bloque les cookies
+        de Google chez les autres sites (« Connectez-vous à votre compte Google ») — et le choix fait
+        dans sa fenêtre de secours ne revient jamais. La page lit donc aussi un fichier de
+        l'ordinateur (la fenêtre de fichiers de Windows marche partout) et l'envoie dans le Drive du
+        joueur, dossier « DART NOVA » : créé par l'application, il lui est lisible sous drive.file.
+        Le Drive ne s'ouvre tout seul que là où sa fenêtre marche (Chrome, Edge) ; sous Brave, la page
+        dit comment l'ouvrir.
 
       ⚠️ ELLE NE CHARGE QU'UN SCRIPT, CELUI DU PICKER DE GOOGLE (apis.google.com/js/api.js). Aucune
       police distante, aucune mesure d'audience, aucun cookie posé par la page ; elle ne parle qu'à
-      Google (la connexion, le Picker, l'API du Drive).
+      Google (la connexion, le Picker, l'API du Drive et son adresse d'envoi).
 
       ⚠️ LES TROIS VALEURS CI-DESSOUS SONT DES ESPACES RÉSERVÉS dans le dépôt du projet :
       tools/publication/publier-la-politique.mjs les remplace au moment de publier, depuis un fichier
@@ -149,8 +157,10 @@
       <p id="compte"></p>
       <div class="actions">
         <button id="principal" type="button" hidden></button>
+        <button id="drive" type="button" class="secondaire" hidden></button>
         <button id="changer" type="button" class="secondaire" hidden></button>
       </div>
+      <input id="fichier" type="file" accept=".json,.jsonl,application/json" hidden />
       <p class="note" id="note"></p>
     </main>
     <script>
@@ -209,11 +219,20 @@
                 ' — ce doit être celui de ta sauvegarde dans le\u00a0Drive.'
               );
             },
+            ou: 'Où est le fichier à importer dans DART\u00a0NOVA\u00a0?',
+            brave:
+              'Brave bloque la fenêtre de Google sur cette page. Pour choisir dans ton Drive, baisse les boucliers de Brave pour ce site (le lion, à droite de l’adresse) et recharge la page — ou choisis le fichier sur cet\u00a0ordinateur.',
+            envoi: function (nom) {
+              return 'Envoi de «\u00a0' + nom + '\u00a0» dans ton\u00a0Drive…';
+            },
+            echecEnvoi:
+              'L’envoi dans ton Drive n’a pas abouti. Vérifie la connexion à Internet, puis\u00a0réessaie.',
+            boutonOrdi: 'Sur cet\u00a0ordinateur',
+            boutonDrive: 'Dans mon\u00a0Drive',
             boutonAutre: 'Choisir un autre\u00a0fichier',
-            boutonOuvrir: 'Ouvrir mon\u00a0Drive',
             boutonReessayer: 'Réessayer',
             boutonCompte: 'Changer de\u00a0compte',
-            note: 'Cette page ne charge que l’outil de sélection de Google. Les fichiers choisis restent dans ton Drive, et rien n’est envoyé\u00a0ailleurs.',
+            note: 'Cette page ne charge que l’outil de sélection de Google. Le fichier choisi reste dans ton Drive (un fichier de cet ordinateur y est envoyé, dans le dossier DART NOVA), et rien n’est envoyé\u00a0ailleurs.',
           }
         : {
             lang: 'en',
@@ -245,11 +264,20 @@
                 'Google account: ' + adresse + ' — it must be the one of your Drive\u00a0backup.'
               );
             },
+            ou: 'Where is the file to import into DART\u00a0NOVA?',
+            brave:
+              'Brave blocks Google’s window on this page. To choose from your Drive, lower Brave’s shields for this site (the lion, right of the address) and reload the page — or choose the file on this\u00a0computer.',
+            envoi: function (nom) {
+              return 'Sending “' + nom + '” to your\u00a0Drive…';
+            },
+            echecEnvoi:
+              'Sending to your Drive did not complete. Check the Internet connection, then try\u00a0again.',
+            boutonOrdi: 'On this\u00a0computer',
+            boutonDrive: 'In my\u00a0Drive',
             boutonAutre: 'Choose another\u00a0file',
-            boutonOuvrir: 'Open my\u00a0Drive',
             boutonReessayer: 'Try\u00a0again',
             boutonCompte: 'Switch\u00a0account',
-            note: 'This page only loads Google’s file-picking tool. The files you choose stay in your Drive, and nothing is sent anywhere\u00a0else.',
+            note: 'This page only loads Google’s file-picking tool. The chosen file stays in your Drive (a file from this computer is sent there, to the DART NOVA folder), and nothing is sent anywhere\u00a0else.',
           };
 
       var $ = function (id) {
@@ -267,6 +295,13 @@
       var jeton = null;
       var pickerCharge = false;
       var actionPrincipale = null;
+      var ENVOI = 'https://www.googleapis.com/upload/drive/v3/files';
+      /* La fenêtre du Drive (le Picker) a besoin des cookies de Google chez cette page : Brave les
+       * bloque. Elle ne s'ouvre d'elle-même que dans Chrome et Edge, où elle marche. */
+      var BRAVE = typeof navigator.brave !== 'undefined';
+      var DRIVE_D_OFFICE = !BRAVE && /Chrome\/|Edg\//.test(navigator.userAgent);
+      /* « Dans mon Drive » touché avant que l'outil de Google soit chargé : il s'ouvre dès qu'il l'est. */
+      var driveDemande = false;
 
       /* Le bouton principal (Réessayer, Ouvrir mon Drive, Choisir un autre fichier) ; null le cache. */
       function principal(texte, action) {
@@ -285,6 +320,107 @@
       $('changer').addEventListener('click', function () {
         seConnecter(true);
       });
+      $('drive').addEventListener('click', function () {
+        ouvrirLePicker();
+      });
+      $('fichier').addEventListener('change', function () {
+        var choisi = $('fichier').files && $('fichier').files[0];
+        $('fichier').value = '';
+        if (choisi) envoyerDepuisLOrdinateur(choisi);
+      });
+      /* Les deux chemins, côte à côte : un fichier de cet ordinateur, ou le Drive. */
+      function lesDeuxChoix(texte) {
+        dire(texte);
+        principal(TEXTES.boutonOrdi, function () {
+          $('fichier').click();
+        });
+        $('drive').hidden = false;
+        $('drive').textContent = TEXTES.boutonDrive;
+      }
+      /* UN FICHIER DE CET ORDINATEUR, envoyé dans le dossier « DART NOVA » du Drive — celui que
+       * l'application a créé, donc lisible par elle ; à la racine s'il n'existe pas. */
+      function envoyerDepuisLOrdinateur(choisi) {
+        dire(TEXTES.envoi(choisi.name));
+        principal(null);
+        $('drive').hidden = true;
+        var auth = { Authorization: 'Bearer ' + jeton };
+        var q = new URLSearchParams({
+          q: "name = 'DART NOVA' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false",
+          fields: 'files(id)',
+          orderBy: 'createdTime',
+          pageSize: '1',
+        });
+        fetch(DRIVE + 'files?' + q.toString(), { headers: auth })
+          .then(function (r) {
+            return r.ok ? r.json() : null;
+          })
+          .catch(function () {
+            return null;
+          })
+          .then(function (l) {
+            var meta = { name: choisi.name, mimeType: 'application/json' };
+            if (l && l.files && l.files[0]) meta.parents = [l.files[0].id];
+            return televerser(choisi, meta, auth);
+          })
+          .then(function (f) {
+            dire(TEXTES.fait(f.name || choisi.name, lire(CLE_AUTO) === '1'));
+            lesBoutonsDApres();
+          })
+          .catch(function () {
+            dire(TEXTES.echecEnvoi);
+            lesBoutonsDApres();
+          });
+      }
+      /* L'envoi « reprenable » du Drive (son adresse dans l'en-tête Location) ; d'un bloc si
+       * l'en-tête n'est pas lisible — le Drive l'accepte aussi. */
+      function televerser(choisi, meta, auth) {
+        return fetch(ENVOI + '?uploadType=resumable&fields=id,name', {
+          method: 'POST',
+          headers: {
+            Authorization: auth.Authorization,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': 'application/json',
+          },
+          body: JSON.stringify(meta),
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + String(r.status));
+          var session = r.headers.get('Location');
+          if (session !== null) {
+            return fetch(session, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: choisi,
+            }).then(lireLeFichier);
+          }
+          var frontiere = 'dartnova' + aleatoire();
+          var corps = new Blob([
+            '--' + frontiere + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',
+            JSON.stringify(meta) + '\r\n',
+            '--' + frontiere + '\r\nContent-Type: application/json\r\n\r\n',
+            choisi,
+            '\r\n--' + frontiere + '--',
+          ]);
+          return fetch(ENVOI + '?uploadType=multipart&fields=id,name', {
+            method: 'POST',
+            headers: {
+              Authorization: auth.Authorization,
+              'Content-Type': 'multipart/related; boundary=' + frontiere,
+            },
+            body: corps,
+          }).then(lireLeFichier);
+        });
+      }
+      function lireLeFichier(r) {
+        if (!r.ok) throw new Error('HTTP ' + String(r.status));
+        return r.json();
+      }
+      /* Après un choix : un autre fichier, d'ici ou du Drive. */
+      function lesBoutonsDApres() {
+        principal(TEXTES.boutonAutre, function () {
+          lesDeuxChoix(TEXTES.ou);
+        });
+        $('drive').hidden = true;
+      }
 
       /* La mémoire de l'onglet (sessionStorage) : elle survit à l'aller-retour chez Google. Si le
        * navigateur la refuse, la vérification de l'état échoue plus bas, et la page le dit. */
@@ -338,7 +474,7 @@
           gapi.load('picker', {
             callback: function () {
               pickerCharge = true;
-              if (jeton !== null) ouvrirLePicker();
+              if (jeton !== null && (DRIVE_D_OFFICE || driveDemande)) ouvrirLePicker();
             },
             onerror: function () {
               dire(TEXTES.panne);
@@ -350,8 +486,14 @@
       };
 
       function ouvrirLePicker() {
+        if (!pickerCharge) {
+          driveDemande = true;
+          dire(TEXTES.connexion);
+          return;
+        }
         dire(TEXTES.choisis);
         principal(null);
+        $('drive').hidden = true;
         try {
           var monDrive = new google.picker.DocsView(google.picker.ViewId.DOCS)
             .setIncludeFolders(true)
@@ -392,8 +534,7 @@
         }
       }
       function rienDeChoisi() {
-        dire(TEXTES.rien);
-        principal(TEXTES.boutonOuvrir, ouvrirLePicker);
+        lesDeuxChoix(TEXTES.ou);
       }
 
       /* La preuve : la page relit le fichier choisi avec son jeton — c'est l'accès que DART NOVA aura. */
@@ -411,11 +552,11 @@
           })
           .then(function (f) {
             dire(TEXTES.fait(f.name || nom, lire(CLE_AUTO) === '1'));
-            principal(TEXTES.boutonAutre, ouvrirLePicker);
+            lesBoutonsDApres();
           })
           .catch(function () {
             dire(TEXTES.illisible(nom));
-            principal(TEXTES.boutonAutre, ouvrirLePicker);
+            lesBoutonsDApres();
           });
       }
 
@@ -468,9 +609,9 @@
           return;
         }
         jeton = reponse.get('access_token');
-        dire(TEXTES.connexion);
         afficherLeCompte();
-        if (pickerCharge) ouvrirLePicker();
+        lesDeuxChoix(BRAVE ? TEXTES.ou + ' ' + TEXTES.brave : TEXTES.ou);
+        if (pickerCharge && DRIVE_D_OFFICE) ouvrirLePicker();
       })();
     </script>
     <script
