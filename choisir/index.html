@@ -4,48 +4,41 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="strict-origin" />
-    <title>DART NOVA — Choisir dans mon Drive</title>
+    <title>DART NOVA — Importer ou enregistrer un fichier</title>
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%230f0f13'/><circle cx='16' cy='16' r='11' fill='%23e9b32e'/><circle cx='16' cy='16' r='6' fill='%230f0f13'/><circle cx='16' cy='16' r='3' fill='%23d9463f'/></svg>"
     />
     <!--
-      LA PAGE DE CHOIX DE DART NOVA — 19/12/2026 (1.0.31), refaite le 19/12 au soir.
+      LA PAGE DE L'ORDINATEUR DE DART NOVA — 19/12/2026 (1.0.31), refaite le 19/12 au soir (1.0.32).
 
-      Sur PC (Google Play Jeux), toute page de Google s'ouvre dans le navigateur de Windows et sa
-      réponse ne revient jamais à l'application. L'application ouvre donc CETTE page dans le
-      navigateur ; DART NOVA liste ensuite le fichier choisi avec le compte de sa sauvegarde (portée
-      drive.file : un fichier choisi ici devient lisible par l'application, grâce à setAppId).
+      Sur PC (Google Play Jeux), DART NOVA vit dans un Android fermé : il ne voit pas les fichiers de
+      Windows, et toute page de Google qu'il ouvre part dans le navigateur de Windows sans lui revenir.
+      Le navigateur, lui, voit les fichiers de l'ordinateur. Cette page fait donc passer un fichier
+      entre l'ordinateur et DART NOVA par le Drive du joueur (dossier « DART NOVA », portée drive.file :
+      ce que l'une crée, l'autre le lit — le même projet Google).
 
-      Pierre, 19/12 au soir : « ça doit juste ouvrir directement le drive et quand je sélectionne le
-      fichier qui m'intéresse l'importer proprement c'est tout ». D'où :
-      - LA CONNEXION PAR REDIRECTION, sans bouton : la page part chez Google dès son ouverture et en
-        revient avec un jeton (dans le fragment de l'adresse, jamais envoyé à un serveur, effacé de la
-        barre d'adresse aussitôt lu). Google ne demande le compte que si le navigateur en connaît
-        plusieurs. ⚠️ L'adresse RETOUR doit être déclarée, au caractère près, dans « URI de
-        redirection autorisés » du client « DART NOVA — page de choix » de la console Google ;
-      - UN SEUL FICHIER À LA FOIS : le mode « plusieurs fichiers » exigeait un bouton
-        « Sélectionner » que rien n'indiquait — cocher ou double-cliquer ne faisait rien. Un double-clic
-        choisit le fichier ;
-      - LA PREUVE : après le choix, la page relit le fichier avec son jeton (elle prouve que
-        l'application y a accès) et dit son nom ;
-      - UN FICHIER DE CET ORDINATEUR (19/12 au soir, la vidéo de Pierre) : sous Brave, la fenêtre de
-        Google, logée dans la page, ne voit pas le joueur connecté — le navigateur bloque les cookies
-        de Google chez les autres sites (« Connectez-vous à votre compte Google ») — et le choix fait
-        dans sa fenêtre de secours ne revient jamais. La page lit donc aussi un fichier de
-        l'ordinateur (la fenêtre de fichiers de Windows marche partout) et l'envoie dans le Drive du
-        joueur, dossier « DART NOVA » : créé par l'application, il lui est lisible sous drive.file.
-        Le Drive ne s'ouvre tout seul que là où sa fenêtre marche (Chrome, Edge) ; sous Brave, la page
-        dit comment l'ouvrir.
+      Pierre, 19/12 au soir : « fais juste un import qui va chercher sur le PC et basta. Simple
+      fonctionnel », puis « le bouton exporter devra ainsi se comporter pareil ». D'où DEUX USAGES :
+      - IMPORTER (« ?import=auto ») : un bouton, « Choisir le fichier sur cet ordinateur » ; le fichier
+        part dans le dossier « DART NOVA » du Drive, marqué « passage » ; DART NOVA l'importe à son
+        retour et l'efface sept jours plus tard (le ménage du Drive) ;
+      - ENREGISTRER (« #enregistrer=<id> ») : DART NOVA a déposé l'export dans ce dossier ; la page le
+        lit, un bouton l'enregistre sur l'ordinateur (la fenêtre « Enregistrer sous » du navigateur
+        quand il en a une, sinon ses téléchargements), puis l'efface du Drive.
+      La connexion à Google se fait par redirection, sans bouton : la page part chez Google dès son
+      ouverture et en revient avec un jeton — dans le fragment de l'adresse, jamais envoyé à un
+      serveur, effacé de la barre d'adresse aussitôt lu. ⚠️ L'adresse RETOUR doit être déclarée, au
+      caractère près, dans « URI de redirection autorisés » du client « DART NOVA — page de choix »
+      de la console Google.
 
-      ⚠️ ELLE NE CHARGE QU'UN SCRIPT, CELUI DU PICKER DE GOOGLE (apis.google.com/js/api.js). Aucune
-      police distante, aucune mesure d'audience, aucun cookie posé par la page ; elle ne parle qu'à
-      Google (la connexion, le Picker, l'API du Drive et son adresse d'envoi).
+      ⚠️ ELLE NE CHARGE AUCUN SCRIPT, aucune police distante, aucune mesure d'audience, et ne pose
+      aucun cookie ; elle ne parle qu'à Google (la connexion, l'API du Drive et son adresse d'envoi).
+      La fenêtre du Drive logée dans la page (le Google Picker) est retirée : Brave la bloquait.
 
-      ⚠️ LES TROIS VALEURS CI-DESSOUS SONT DES ESPACES RÉSERVÉS dans le dépôt du projet :
-      tools/publication/publier-la-politique.mjs les remplace au moment de publier, depuis un fichier
-      qui n'est jamais suivi par git (hors-depot/choix-drive.json), et refuse de publier s'il en
-      reste un.
+      ⚠️ CLIENT_ID EST UN ESPACE RÉSERVÉ dans le dépôt : tools/publication/publier-la-politique.mjs le
+      remplace au moment de publier, depuis un fichier que git ne suit pas (hors-depot/choix-drive.json),
+      et refuse de publier s'il en reste un.
     -->
     <style>
       :root {
@@ -152,12 +145,11 @@
   <body>
     <main>
       <p class="marque">DART NOVA</p>
-      <h1 id="titre">Choisir un fichier dans mon Drive</h1>
+      <h1 id="titre">Importer un fichier dans DART NOVA</h1>
       <p id="etat" role="status" aria-live="polite"></p>
       <p id="compte"></p>
       <div class="actions">
         <button id="principal" type="button" hidden></button>
-        <button id="drive" type="button" class="secondaire" hidden></button>
         <button id="changer" type="button" class="secondaire" hidden></button>
       </div>
       <input id="fichier" type="file" accept=".json,.jsonl,application/json" hidden />
@@ -165,18 +157,18 @@
     </main>
     <script>
       'use strict';
-      /* Les trois valeurs du projet Google de DART NOVA — remplacées à la publication. */
+      /* La seule valeur du projet Google de DART NOVA — remplacée à la publication. */
       var CLIENT_ID = '547228653840-doidhu8f8et044db4ma24ms8gp6mdmgp.apps.googleusercontent.com';
-      var CLE_API = 'AIzaSyB2xK5usPUcUhyjv-dVQ2lGGudI-SXXC0w';
-      var NUMERO_PROJET = '547228653840';
       var PORTEE = 'https://www.googleapis.com/auth/drive.file';
       /* L'adresse de retour de Google : celle de cette page, déclarée dans la console Google, et celle
-       * que l'application ouvre (copie/entreeDuDrive.ts) — une épreuve vérifie que les deux sont égales. */
+       * que l'application ouvre (copie/pageDeLOrdinateur.ts) — une épreuve vérifie que les deux sont égales. */
       var RETOUR = 'https://pierreageneau12-arch.github.io/dartnova/choisir/';
       var CONNEXION = 'https://accounts.google.com/o/oauth2/v2/auth';
       var DRIVE = 'https://www.googleapis.com/drive/v3/';
+      var ENVOI = 'https://www.googleapis.com/upload/drive/v3/files';
       var CLE_ETAT = 'dartnova.choisir.etat';
       var CLE_AUTO = 'dartnova.choisir.auto';
+      var CLE_EXPORT = 'dartnova.choisir.export';
 
       /* En français ou en anglais, selon la langue du navigateur. Typographie française : une espace
        * insécable (\u00a0) avant « : ? ! », à l'intérieur des guillemets, et entre les deux derniers
@@ -185,10 +177,14 @@
       var TEXTES = FR
         ? {
             lang: 'fr',
-            titre: 'Choisir un fichier dans mon\u00a0Drive',
-            connexion: 'Ouverture de ton\u00a0Drive…',
-            choisis: 'Double-clique sur le fichier à importer dans DART\u00a0NOVA.',
-            verification: 'Vérification du\u00a0fichier…',
+            titreImport: 'Importer un fichier dans DART\u00a0NOVA',
+            titreExport: 'Enregistrer un export de DART\u00a0NOVA',
+            connexion: 'Connexion à\u00a0Google…',
+            choisis: 'Choisis sur cet ordinateur le fichier à importer dans DART\u00a0NOVA.',
+            boutonOrdi: 'Choisir le fichier sur cet\u00a0ordinateur',
+            envoi: function (nom) {
+              return 'Envoi de «\u00a0' + nom + '\u00a0» à DART\u00a0NOVA…';
+            },
             fait: function (nom, auto) {
               return (
                 'C’est fait\u00a0: «\u00a0' +
@@ -199,19 +195,42 @@
                   : 'il apparaît dans la liste d’import (sinon, touche «\u00a0Actualiser la liste\u00a0»), puis touche-le pour\u00a0l’importer.')
               );
             },
-            illisible: function (nom) {
+            echecEnvoi:
+              'L’envoi n’a pas abouti. Vérifie la connexion à Internet, puis\u00a0réessaie.',
+            boutonAutre: 'Choisir un autre\u00a0fichier',
+            preparation: 'Préparation de\u00a0l’export…',
+            pret: function (nom) {
               return (
-                'Google n’a pas donné à DART NOVA l’accès à «\u00a0' +
+                '«\u00a0' +
                 nom +
-                '\u00a0». Choisis-le à\u00a0nouveau.'
+                '\u00a0» est prêt. Touche «\u00a0Enregistrer sur cet\u00a0ordinateur\u00a0».'
               );
             },
-            rien: 'Aucun fichier\u00a0choisi.',
+            boutonEnregistrer: 'Enregistrer sur cet\u00a0ordinateur',
+            enregistre: function (nom) {
+              return (
+                'C’est fait\u00a0: «\u00a0' +
+                nom +
+                '\u00a0» est enregistré sur cet ordinateur. Tu peux fermer cette\u00a0page.'
+              );
+            },
+            telecharge: function (nom) {
+              return (
+                'C’est fait\u00a0: «\u00a0' +
+                nom +
+                '\u00a0» est dans les téléchargements de ton navigateur. Tu peux fermer cette\u00a0page.'
+              );
+            },
+            boutonEncore: 'Enregistrer une autre\u00a0copie',
+            introuvable:
+              'Cet export n’est pas dans le Drive de ce compte. Vérifie que c’est celui de ta sauvegarde (sinon, touche «\u00a0Changer de compte\u00a0»), ou refais l’export depuis DART\u00a0NOVA.',
+            echecLecture:
+              'L’export n’a pas pu être lu dans ton Drive. Vérifie la connexion à Internet, puis\u00a0réessaie.',
+            echecEcriture:
+              'L’enregistrement n’a pas abouti. Réessaie, ou choisis un autre\u00a0dossier.',
             refus:
-              'Google n’a pas donné l’accès à ton Drive. Touche «\u00a0Réessayer\u00a0» et accepte l’accès aux fichiers que tu\u00a0choisis.',
+              'Google n’a pas donné l’accès à ton Drive. Touche «\u00a0Réessayer\u00a0» et accepte la demande de\u00a0Google.',
             egare: 'La connexion à Google n’a pas abouti. Touche\u00a0«\u00a0Réessayer\u00a0».',
-            panne:
-              'Google ne répond pas. Vérifie la connexion à Internet, puis recharge la\u00a0page.',
             compte: function (adresse) {
               return (
                 'Compte Google\u00a0: ' +
@@ -219,27 +238,23 @@
                 ' — ce doit être celui de ta sauvegarde dans le\u00a0Drive.'
               );
             },
-            ou: 'Où est le fichier à importer dans DART\u00a0NOVA\u00a0?',
-            brave:
-              'Brave bloque la fenêtre de Google sur cette page. Pour choisir dans ton Drive, baisse les boucliers de Brave pour ce site (le lion, à droite de l’adresse) et recharge la page — ou choisis le fichier sur cet\u00a0ordinateur.',
-            envoi: function (nom) {
-              return 'Envoi de «\u00a0' + nom + '\u00a0» dans ton\u00a0Drive…';
-            },
-            echecEnvoi:
-              'L’envoi dans ton Drive n’a pas abouti. Vérifie la connexion à Internet, puis\u00a0réessaie.',
-            boutonOrdi: 'Sur cet\u00a0ordinateur',
-            boutonDrive: 'Dans mon\u00a0Drive',
-            boutonAutre: 'Choisir un autre\u00a0fichier',
             boutonReessayer: 'Réessayer',
             boutonCompte: 'Changer de\u00a0compte',
-            note: 'Cette page ne charge que l’outil de sélection de Google. Le fichier choisi reste dans ton Drive (un fichier de cet ordinateur y est envoyé, dans le dossier DART NOVA, et effacé sept jours plus tard), et rien n’est envoyé\u00a0ailleurs.',
+            noteImport:
+              'Cette page ne charge aucun script. Le fichier choisi passe par ton Drive, dans le dossier DART NOVA, pour arriver dans DART NOVA, qui l’en efface sept jours plus\u00a0tard.',
+            noteExport:
+              'Cette page ne charge aucun script. L’export est passé par ton Drive, dans le dossier DART NOVA\u00a0: il en est effacé dès qu’il est enregistré ici, sinon sept jours plus\u00a0tard.',
           }
         : {
             lang: 'en',
-            titre: 'Choose a file from my\u00a0Drive',
-            connexion: 'Opening your\u00a0Drive…',
-            choisis: 'Double-click the file to import into DART\u00a0NOVA.',
-            verification: 'Checking the\u00a0file…',
+            titreImport: 'Import a file into DART\u00a0NOVA',
+            titreExport: 'Save a DART NOVA\u00a0export',
+            connexion: 'Signing in to\u00a0Google…',
+            choisis: 'Choose the file on this computer to import into DART\u00a0NOVA.',
+            boutonOrdi: 'Choose the file on this\u00a0computer',
+            envoi: function (nom) {
+              return 'Sending “' + nom + '” to DART\u00a0NOVA…';
+            },
             fait: function (nom, auto) {
               return (
                 'Done: “' +
@@ -250,60 +265,60 @@
                   : 'it shows up in the import list (if not, tap “Refresh the list”), then tap it to import\u00a0it.')
               );
             },
-            illisible: function (nom) {
-              return 'Google did not give DART NOVA access to “' + nom + '”. Choose it\u00a0again.';
+            echecEnvoi:
+              'Sending did not complete. Check the Internet connection, then try\u00a0again.',
+            boutonAutre: 'Choose another\u00a0file',
+            preparation: 'Preparing the\u00a0export…',
+            pret: function (nom) {
+              return '“' + nom + '” is ready. Tap “Save to this\u00a0computer”.';
             },
-            rien: 'No file\u00a0chosen.',
+            boutonEnregistrer: 'Save to this\u00a0computer',
+            enregistre: function (nom) {
+              return 'Done: “' + nom + '” is saved on this computer. You can close this\u00a0page.';
+            },
+            telecharge: function (nom) {
+              return (
+                'Done: “' + nom + '” is in your browser’s downloads. You can close this\u00a0page.'
+              );
+            },
+            boutonEncore: 'Save another\u00a0copy',
+            introuvable:
+              'This export is not in this account’s Drive. Check that it is the account of your backup (if not, tap “Switch account”), or export again from DART\u00a0NOVA.',
+            echecLecture:
+              'The export could not be read from your Drive. Check the Internet connection, then try\u00a0again.',
+            echecEcriture: 'Saving did not complete. Try again, or choose another\u00a0folder.',
             refus:
-              'Google did not give access to your Drive. Tap “Try again” and allow access to the files you\u00a0choose.',
+              'Google did not give access to your Drive. Tap “Try again” and accept Google’s\u00a0request.',
             egare: 'Signing in to Google did not complete. Tap “Try\u00a0again”.',
-            panne:
-              'Google is not answering. Check the Internet connection, then reload the\u00a0page.',
             compte: function (adresse) {
               return (
                 'Google account: ' + adresse + ' — it must be the one of your Drive\u00a0backup.'
               );
             },
-            ou: 'Where is the file to import into DART\u00a0NOVA?',
-            brave:
-              'Brave blocks Google’s window on this page. To choose from your Drive, lower Brave’s shields for this site (the lion, right of the address) and reload the page — or choose the file on this\u00a0computer.',
-            envoi: function (nom) {
-              return 'Sending “' + nom + '” to your\u00a0Drive…';
-            },
-            echecEnvoi:
-              'Sending to your Drive did not complete. Check the Internet connection, then try\u00a0again.',
-            boutonOrdi: 'On this\u00a0computer',
-            boutonDrive: 'In my\u00a0Drive',
-            boutonAutre: 'Choose another\u00a0file',
             boutonReessayer: 'Try\u00a0again',
             boutonCompte: 'Switch\u00a0account',
-            note: 'This page only loads Google’s file-picking tool. The chosen file stays in your Drive (a file from this computer is sent there, to the DART NOVA folder, and removed seven days later), and nothing is sent anywhere\u00a0else.',
+            noteImport:
+              'This page loads no script. The chosen file goes through your Drive, in the DART NOVA folder, to reach DART NOVA, which removes it seven days\u00a0later.',
+            noteExport:
+              'This page loads no script. The export went through your Drive, in the DART NOVA folder: it is removed from there as soon as it is saved here, otherwise seven days\u00a0later.',
           };
 
       var $ = function (id) {
         return document.getElementById(id);
       };
       document.documentElement.lang = TEXTES.lang;
-      document.title = 'DART NOVA — ' + TEXTES.titre.replace(/\u00a0/g, ' ');
-      $('titre').textContent = TEXTES.titre;
-      $('note').textContent = TEXTES.note;
 
       var dire = function (texte) {
         $('etat').textContent = texte;
       };
 
       var jeton = null;
-      var pickerCharge = false;
       var actionPrincipale = null;
-      var ENVOI = 'https://www.googleapis.com/upload/drive/v3/files';
-      /* La fenêtre du Drive (le Picker) a besoin des cookies de Google chez cette page : Brave les
-       * bloque. Elle ne s'ouvre d'elle-même que dans Chrome et Edge, où elle marche. */
-      var BRAVE = typeof navigator.brave !== 'undefined';
-      var DRIVE_D_OFFICE = !BRAVE && /Chrome\/|Edg\//.test(navigator.userAgent);
-      /* « Dans mon Drive » touché avant que l'outil de Google soit chargé : il s'ouvre dès qu'il l'est. */
-      var driveDemande = false;
+      /* L'export lu dans le Drive, prêt à enregistrer ; sa copie du Drive effacée une seule fois. */
+      var exportPret = null;
+      var copieEffacee = false;
 
-      /* Le bouton principal (Réessayer, Ouvrir mon Drive, Choisir un autre fichier) ; null le cache. */
+      /* Le bouton principal (Choisir, Enregistrer, Réessayer) ; null le cache. */
       function principal(texte, action) {
         var b = $('principal');
         b.hidden = texte === null;
@@ -320,29 +335,62 @@
       $('changer').addEventListener('click', function () {
         seConnecter(true);
       });
-      $('drive').addEventListener('click', function () {
-        ouvrirLePicker();
-      });
       $('fichier').addEventListener('change', function () {
         var choisi = $('fichier').files && $('fichier').files[0];
         $('fichier').value = '';
         if (choisi) envoyerDepuisLOrdinateur(choisi);
       });
-      /* Les deux chemins, côte à côte : un fichier de cet ordinateur, ou le Drive. */
-      function lesDeuxChoix(texte) {
+
+      /* La mémoire de l'onglet (sessionStorage) : elle survit à l'aller-retour chez Google. Si le
+       * navigateur la refuse, la vérification de l'état échoue plus bas, et la page le dit. */
+      function lire(cle) {
+        try {
+          return sessionStorage.getItem(cle);
+        } catch (e) {
+          return null;
+        }
+      }
+      function ecrire(cle, valeur) {
+        try {
+          if (valeur === null) sessionStorage.removeItem(cle);
+          else sessionStorage.setItem(cle, valeur);
+        } catch (e) {
+          dire(TEXTES.egare);
+        }
+      }
+      function aleatoire() {
+        var octets = new Uint8Array(16);
+        crypto.getRandomValues(octets);
+        return Array.prototype.map
+          .call(octets, function (o) {
+            return ('0' + o.toString(16)).slice(-2);
+          })
+          .join('');
+      }
+
+      /* L'usage du moment : un export à enregistrer (son identifiant), ou null pour importer. */
+      function aEnregistrer() {
+        return lire(CLE_EXPORT);
+      }
+      function afficherLUsage() {
+        var titre = aEnregistrer() === null ? TEXTES.titreImport : TEXTES.titreExport;
+        document.title = 'DART NOVA — ' + titre.replace(/\u00a0/g, ' ');
+        $('titre').textContent = titre;
+        $('note').textContent = aEnregistrer() === null ? TEXTES.noteImport : TEXTES.noteExport;
+      }
+
+      /* IMPORTER — un bouton : la fenêtre de fichiers de l'ordinateur (un geste du joueur l'ouvre). */
+      function proposerLeChoix(texte) {
         dire(texte);
         principal(TEXTES.boutonOrdi, function () {
           $('fichier').click();
         });
-        $('drive').hidden = false;
-        $('drive').textContent = TEXTES.boutonDrive;
       }
-      /* UN FICHIER DE CET ORDINATEUR, envoyé dans le dossier « DART NOVA » du Drive — celui que
-       * l'application a créé, donc lisible par elle ; à la racine s'il n'existe pas. */
+      /* Le fichier choisi part dans le dossier « DART NOVA » du Drive — celui que l'application a
+       * créé, donc lisible par elle ; à la racine s'il n'existe pas. */
       function envoyerDepuisLOrdinateur(choisi) {
         dire(TEXTES.envoi(choisi.name));
         principal(null);
-        $('drive').hidden = true;
         var auth = { Authorization: 'Bearer ' + jeton };
         var q = new URLSearchParams({
           q: "name = 'DART NOVA' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false",
@@ -369,11 +417,15 @@
           })
           .then(function (f) {
             dire(TEXTES.fait(f.name || choisi.name, lire(CLE_AUTO) === '1'));
-            lesBoutonsDApres();
+            principal(TEXTES.boutonAutre, function () {
+              $('fichier').click();
+            });
           })
           .catch(function () {
             dire(TEXTES.echecEnvoi);
-            lesBoutonsDApres();
+            principal(TEXTES.boutonOrdi, function () {
+              $('fichier').click();
+            });
           });
       }
       /* L'envoi « reprenable » du Drive (son adresse dans l'en-tête Location) ; d'un bloc si
@@ -419,42 +471,95 @@
         if (!r.ok) throw new Error('HTTP ' + String(r.status));
         return r.json();
       }
-      /* Après un choix : un autre fichier, d'ici ou du Drive. */
-      function lesBoutonsDApres() {
-        principal(TEXTES.boutonAutre, function () {
-          lesDeuxChoix(TEXTES.ou);
-        });
-        $('drive').hidden = true;
-      }
 
-      /* La mémoire de l'onglet (sessionStorage) : elle survit à l'aller-retour chez Google. Si le
-       * navigateur la refuse, la vérification de l'état échoue plus bas, et la page le dit. */
-      function lire(cle) {
-        try {
-          return sessionStorage.getItem(cle);
-        } catch (e) {
-          return null;
-        }
-      }
-      function ecrire(cle, valeur) {
-        try {
-          if (valeur === null) sessionStorage.removeItem(cle);
-          else sessionStorage.setItem(cle, valeur);
-        } catch (e) {
-          dire(TEXTES.egare);
-        }
-      }
-      function aleatoire() {
-        var octets = new Uint8Array(16);
-        crypto.getRandomValues(octets);
-        return Array.prototype.map
-          .call(octets, function (o) {
-            return ('0' + o.toString(16)).slice(-2);
+      /* ENREGISTRER — l'export que DART NOVA vient de déposer dans le Drive : la page le lit d'abord
+       * (le bouton enregistre alors d'un geste, sans attendre le réseau). */
+      function preparerLExport() {
+        var adresse = DRIVE + 'files/' + encodeURIComponent(aEnregistrer());
+        var auth = { Authorization: 'Bearer ' + jeton };
+        principal(null);
+        dire(TEXTES.preparation);
+        fetch(adresse + '?fields=name,trashed', { headers: auth })
+          .then(function (r) {
+            return r.status === 404 ? null : lireLeFichier(r);
           })
-          .join('');
+          .then(function (f) {
+            if (f === null || f.trashed) {
+              dire(TEXTES.introuvable);
+              principal(TEXTES.boutonReessayer, preparerLExport);
+              return null;
+            }
+            return fetch(adresse + '?alt=media', { headers: auth })
+              .then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + String(r.status));
+                return r.blob();
+              })
+              .then(function (contenu) {
+                exportPret = { nom: f.name || 'dartnova.json', contenu: contenu };
+                dire(TEXTES.pret(exportPret.nom));
+                principal(TEXTES.boutonEnregistrer, enregistrer);
+              });
+          })
+          .catch(function () {
+            dire(TEXTES.echecLecture);
+            principal(TEXTES.boutonReessayer, preparerLExport);
+          });
+      }
+      /* La fenêtre « Enregistrer sous » du navigateur quand il en a une (Chrome, Edge) : le joueur
+       * choisit où, comme sur la tablette ; sinon, les téléchargements du navigateur. */
+      function enregistrer() {
+        var pret = exportPret;
+        if (pret === null) return;
+        if (typeof window.showSaveFilePicker === 'function') {
+          window
+            .showSaveFilePicker({ suggestedName: pret.nom })
+            .then(function (poignee) {
+              return poignee.createWritable();
+            })
+            .then(function (flux) {
+              return flux.write(pret.contenu).then(function () {
+                return flux.close();
+              });
+            })
+            .then(function () {
+              exportEnregistre(TEXTES.enregistre(pret.nom));
+            })
+            .catch(function (e) {
+              /* La fenêtre refermée n'est pas une panne : le bouton reste là, rien n'est perdu. */
+              if (e && e.name === 'AbortError') return;
+              dire(TEXTES.echecEcriture);
+            });
+          return;
+        }
+        var url = URL.createObjectURL(pret.contenu);
+        var lien = document.createElement('a');
+        lien.href = url;
+        lien.download = pret.nom;
+        document.body.appendChild(lien);
+        lien.click();
+        lien.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 60000);
+        exportEnregistre(TEXTES.telecharge(pret.nom));
+      }
+      /* Enregistré : la copie de passage quitte le Drive (si l'effacement échoue, le ménage de DART
+       * NOVA la retire sept jours plus tard). Le contenu reste dans la page pour une autre copie. */
+      function exportEnregistre(texte) {
+        dire(texte);
+        principal(TEXTES.boutonEncore, enregistrer);
+        if (copieEffacee) return;
+        copieEffacee = true;
+        fetch(DRIVE + 'files/' + encodeURIComponent(aEnregistrer()), {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + jeton },
+        }).catch(function () {
+          copieEffacee = false;
+        });
       }
 
-      /* La connexion par redirection : aucun bouton, aucune fenêtre surgissante à bloquer. */
+      /* La connexion par redirection : aucun bouton, aucune fenêtre surgissante à bloquer. Google ne
+       * demande le compte que si le navigateur en connaît plusieurs. */
       function seConnecter(choisirLeCompte) {
         var etat = aleatoire();
         ecrire(CLE_ETAT, etat);
@@ -473,100 +578,8 @@
         location.assign(CONNEXION + '?' + q.toString());
       }
 
-      /* Le Picker : chargé par l'API de Google, ouvert dès que le jeton est là. */
-      window.quandGapiCharge = function () {
-        try {
-          gapi.load('picker', {
-            callback: function () {
-              pickerCharge = true;
-              if (jeton !== null && (DRIVE_D_OFFICE || driveDemande)) ouvrirLePicker();
-            },
-            onerror: function () {
-              dire(TEXTES.panne);
-            },
-          });
-        } catch (e) {
-          dire(TEXTES.panne);
-        }
-      };
-
-      function ouvrirLePicker() {
-        if (!pickerCharge) {
-          driveDemande = true;
-          dire(TEXTES.connexion);
-          return;
-        }
-        dire(TEXTES.choisis);
-        principal(null);
-        $('drive').hidden = true;
-        try {
-          var monDrive = new google.picker.DocsView(google.picker.ViewId.DOCS)
-            .setIncludeFolders(true)
-            .setSelectFolderEnabled(false)
-            .setMode(google.picker.DocsViewMode.LIST);
-          var partages = new google.picker.DocsView(google.picker.ViewId.DOCS)
-            .setOwnedByMe(false)
-            .setMode(google.picker.DocsViewMode.LIST);
-          new google.picker.PickerBuilder()
-            .addView(monDrive)
-            .addView(partages)
-            .setOAuthToken(jeton)
-            .setDeveloperKey(CLE_API)
-            /* C'est setAppId qui donne à DART NOVA l'accès au fichier choisi, sous drive.file. */
-            .setAppId(NUMERO_PROJET)
-            .setOrigin(location.protocol + '//' + location.host)
-            .setLocale(TEXTES.lang)
-            .setTitle(TEXTES.titre.replace(/\u00a0/g, ' '))
-            .setCallback(quandLePickerRepond)
-            .build()
-            .setVisible(true);
-        } catch (e) {
-          dire(TEXTES.panne);
-        }
-      }
-
-      function quandLePickerRepond(donnees) {
-        var action = donnees[google.picker.Response.ACTION];
-        if (action === google.picker.Action.PICKED) {
-          var doc = (donnees[google.picker.Response.DOCUMENTS] || [])[0];
-          if (!doc) {
-            rienDeChoisi();
-            return;
-          }
-          verifier(doc[google.picker.Document.ID], doc[google.picker.Document.NAME] || '');
-        } else if (action === google.picker.Action.CANCEL) {
-          rienDeChoisi();
-        }
-      }
-      function rienDeChoisi() {
-        lesDeuxChoix(TEXTES.ou);
-      }
-
-      /* La preuve : la page relit le fichier choisi avec son jeton — c'est l'accès que DART NOVA aura. */
-      function verifier(id, nom) {
-        dire(TEXTES.verification);
-        fetch(
-          DRIVE + 'files/' + encodeURIComponent(id) + '?fields=id,name&supportsAllDrives=true',
-          {
-            headers: { Authorization: 'Bearer ' + jeton },
-          },
-        )
-          .then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + String(r.status));
-            return r.json();
-          })
-          .then(function (f) {
-            dire(TEXTES.fait(f.name || nom, lire(CLE_AUTO) === '1'));
-            lesBoutonsDApres();
-          })
-          .catch(function () {
-            dire(TEXTES.illisible(nom));
-            lesBoutonsDApres();
-          });
-      }
-
       /* Le compte connecté, pour que le joueur voie si c'est celui de sa sauvegarde. Une simple aide :
-       * sans elle, le choix reste possible. */
+       * sans elle, la page marche. */
       function afficherLeCompte() {
         changerDeCompte(true);
         fetch(DRIVE + 'about?fields=user(emailAddress)', {
@@ -586,15 +599,21 @@
 
       /* Au chargement : la réponse de Google est dans le fragment, ou la page part la demander. */
       (function demarrer() {
-        if (new URLSearchParams(location.search).get('import') === 'auto') ecrire(CLE_AUTO, '1');
         var fragment = location.hash.charAt(0) === '#' ? location.hash.slice(1) : '';
-        if (fragment === '') {
+        var reponse = new URLSearchParams(fragment);
+        if (!reponse.has('state') && !reponse.has('access_token') && !reponse.has('error')) {
+          /* Une ouverture par DART NOVA : importer (« ?import=auto »), ou enregistrer un export
+           * (« #enregistrer=<id> » — un fragment, jamais envoyé au serveur de la page). */
+          if (new URLSearchParams(location.search).get('import') === 'auto') ecrire(CLE_AUTO, '1');
+          var id = reponse.get('enregistrer');
+          ecrire(CLE_EXPORT, id !== null && /^[A-Za-z0-9_-]{10,200}$/.test(id) ? id : null);
+          afficherLUsage();
           seConnecter(false);
           return;
         }
-        var reponse = new URLSearchParams(fragment);
         /* Le jeton quitte aussitôt la barre d'adresse et l'historique. */
         history.replaceState(null, '', location.pathname);
+        afficherLUsage();
         var attendu = lire(CLE_ETAT);
         ecrire(CLE_ETAT, null);
         if (attendu === null || reponse.get('state') !== attendu) {
@@ -615,16 +634,9 @@
         }
         jeton = reponse.get('access_token');
         afficherLeCompte();
-        lesDeuxChoix(BRAVE ? TEXTES.ou + ' ' + TEXTES.brave : TEXTES.ou);
-        if (pickerCharge && DRIVE_D_OFFICE) ouvrirLePicker();
+        if (aEnregistrer() === null) proposerLeChoix(TEXTES.choisis);
+        else preparerLExport();
       })();
     </script>
-    <script
-      src="https://apis.google.com/js/api.js"
-      async
-      defer
-      onload="quandGapiCharge()"
-      onerror="document.getElementById('etat').textContent = TEXTES.panne"
-    ></script>
   </body>
 </html>
